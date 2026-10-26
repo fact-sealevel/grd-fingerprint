@@ -44,9 +44,9 @@ And for each run:
 ### 1. Clone both repos side by side
 
 ```shell
-mkdir facts2 && cd facts2
+mkdir facts_example_gmsl_with_fingerprinting && cd facts_example_gmsl_with_fingerprinting
 git clone -b wire_in_grd https://github.com/fact-sealevel/ipccar5.git
-git clone -b marimo_version https://github.com/fact-sealevel/grd-fingerprinting.git
+git clone -b prototype https://github.com/fact-sealevel/grd-fingerprinting.git
 ```
 
 ### 2. Get the input data
@@ -66,7 +66,7 @@ cd ..
 
 The FaIR file is the climate output of the
 [fair-temperature](https://github.com/fact-sealevel/fair-temperature) module. Generate it
-with the fair-temperature container (this needs Docker), from `facts2/`:
+with the fair-temperature container (this needs Docker, make sure that the Docker daemon is running), from `facts_example_gmsl_with_fingerprinting/`:
 
 ```shell
 mkdir -p fair/data/input fair/data/output
@@ -76,8 +76,8 @@ curl -sL https://zenodo.org/record/7478192/files/fair_temperature_preprocess_dat
 docker run --rm \
   -v ./fair/data:/data \
   ghcr.io/fact-sealevel/fair-temperature:0.2.1 \
-  --pipeline-id=fair-ssp585 \
-  --scenario=ssp585 \
+  --pipeline-id=fair-ssp245 \
+  --scenario=ssp245 \
   --nsamps=500 \
   --seed=1234 \
   --output-climate-file=/data/output/climate.nc \
@@ -86,13 +86,15 @@ docker run --rm \
   --output-ohc-file=/data/output/ohc.nc \
   --rcmip-file=/data/input/rcmip/rcmip-emissions-annual-means-v5-1-0.csv \
   --param-file=/data/input/parameters/fair_ar6_climate_params_v4.0.nc
+```
 
+Then, move the fair output into the ipccar5 module's input data directory. 
+
+```
 cp fair/data/output/climate.nc ipccar5/data/input/climate.nc
 ```
 
-- `--nsamps` defaults to 10 in fair-temperature; set it to the number of samples you want
-  ipccar5 to use (500 below).
-- `--scenario` must match the `--scenario` passed to ipccar5; ipccar5 stops with an
+- **Important**: `--scenario` must match the `--scenario` passed to ipccar5; ipccar5 stops with an
   error if the climate file is for a different scenario.
 - Only `climate.nc` is used by ipccar5; the other three outputs are required by the
   fair-temperature CLI.
@@ -113,8 +115,68 @@ printf "New_York\t12\t40.70\t-74.01\n" > data/input/location.lst
 cd ..
 ```
 
-Then save the map in the [appendix](#appendix-ipccar5-fingerprint-map) as
-`grd-fingerprinting/data/input/mappings/ipccar5_fingerprintmap.yml`.
+Then write the ipccar5 fingerprint map to
+`grd-fingerprinting/data/input/mappings/ipccar5_fingerprintmap.yml`:
+
+```shell
+cat > grd-fingerprinting/data/input/mappings/ipccar5_fingerprintmap.yml <<'EOF'
+# GRD Fingerprint Map: ipccar5
+#
+# Maps each source_region written by the ipccar5 module to its fingerprint in
+# data/input/fingerprint/ipccar5/. Keys must match ipccar5's source_region values.
+#
+# Glaciers: RGI first-order regions (Kopp14 / Marzeion 2012). RGI 19 (Antarctic
+# periphery) is not projected by ipccar5.
+# Icesheets: 'ais' (= wais + eais) and the glaciers 'global' total are left out on
+# purpose, so passing them raises an error rather than double counting.
+
+glaciers:
+   rgi01:
+      fingerprint: FPRINT/fprint_glac11.nc  # Alaska
+   rgi02:
+      fingerprint: FPRINT/fprint_glac12.nc  # WesternCanUS
+   rgi03:
+      fingerprint: FPRINT/fprint_glac14.nc  # ArcticCanadaNorth
+   rgi04:
+      fingerprint: FPRINT/fprint_glac13.nc  # ArcticCanadaSouth
+   rgi05:
+      fingerprint: FPRINT/fprint_gis.nc     # GreenlandGIC
+   rgi06:
+      fingerprint: FPRINT/fprint_glac1.nc   # Iceland
+   rgi07:
+      fingerprint: FPRINT/fprint_glac2.nc   # Svalbard
+   rgi08:
+      fingerprint: FPRINT/fprint_glac10.nc  # Scandinavia
+   rgi09:
+      fingerprint: FPRINT/fprint_glac3.nc   # RussianArctic
+   rgi10:
+      fingerprint: FPRINT/fprint_glac5.nc   # NorthAsia
+   rgi11:
+      fingerprint: FPRINT/fprint_glac9.nc   # CentralEurope
+   rgi12:
+      fingerprint: FPRINT/fprint_glac8.nc   # Caucasus
+   rgi13:
+      fingerprint: FPRINT/fprint_glac6.nc   # CentralAsia
+   rgi14:
+      fingerprint: FPRINT/fprint_glac7.nc   # SouthAsiaWest
+   rgi15:
+      fingerprint: FPRINT/fprint_glac7.nc   # SouthAsiaEast
+   rgi16:
+      fingerprint: FPRINT/fprint_glac15.nc  # LowLatitudes
+   rgi17:
+      fingerprint: FPRINT/fprint_glac16.nc  # SouthernAndes
+   rgi18:
+      fingerprint: FPRINT/fprint_glac17.nc  # NewZealand
+
+icesheets:
+   gis:
+      fingerprint: FPRINT/fprint_gis.nc
+   wais:
+      fingerprint: FPRINT/fprint_wais.nc
+   eais:
+      fingerprint: FPRINT/fprint_eais.nc
+EOF
+```
 
 ### 3. Write global projections with ipccar5
 
@@ -124,7 +186,7 @@ From `ipccar5/`. `--nsamps` should equal the number of samples in the FaIR file 
 cd ipccar5
 
 uv run ipccar5 glaciers \
-  --scenario ssp585 \
+  --scenario ssp245 \
   --nsamps 500 \
   --climate-data-file data/input/climate.nc \
   --glacier-fraction-file data/input/glacier_fraction.txt \
@@ -132,7 +194,7 @@ uv run ipccar5 glaciers \
   --global-regions-output-file data/output/glaciers_regions_gslr.nc
 
 uv run ipccar5 icesheets \
-  --scenario ssp585 \
+  --scenario ssp245 \
   --nsamps 500 \
   --climate-data-file data/input/climate.nc \
   --icesheet-fraction-file data/input/icesheet_fraction.txt \
@@ -161,7 +223,7 @@ uv run grd-fingerprinting \
   --grd-fingerprint-map-file ./data/input/mappings/ipccar5_fingerprintmap.yml \
   --fingerprint-dir ./data/input/fingerprint/ipccar5 \
   --location-file ./data/input/location.lst \
-  --chunksize 50 --scenario ssp585 --baseyear 2005 \
+  --chunksize 50 --scenario ssp245 --baseyear 2005 \
   --output-lslr-file ./data/output/glaciers_lslr.nc
 
 # Ice sheets: GIS, WAIS and EAIS (not AIS, which is WAIS + EAIS)
@@ -172,7 +234,7 @@ uv run grd-fingerprinting \
   --grd-fingerprint-map-file ./data/input/mappings/ipccar5_fingerprintmap.yml \
   --fingerprint-dir ./data/input/fingerprint/ipccar5 \
   --location-file ./data/input/location.lst \
-  --chunksize 50 --scenario ssp585 --baseyear 2005 \
+  --chunksize 50 --scenario ssp245 --baseyear 2005 \
   --output-lslr-file ./data/output/icesheets_lslr.nc
 ```
 

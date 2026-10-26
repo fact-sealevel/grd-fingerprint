@@ -1,19 +1,16 @@
 import click
+
 from grd_fingerprinting.service import run_fingerprinting
+
 
 @click.command()
 @click.option(
     "--location-file",
     type=str,
     required=True,
-    help="path to file holding location info"
+    help="path to file holding location info",
 )
-
-@click.option(
-    "--chunksize",
-    type=int,
-    help="number of locations to process at once"
-)
+@click.option("--chunksize", type=int, help="number of locations to process at once")
 @click.option(
     "--projection-files",
     multiple=True,
@@ -33,22 +30,14 @@ from grd_fingerprinting.service import run_fingerprinting
     help="Path to directory containing the fingerprint netcdf files referenced by --grd-fingerprint-map-file",
 )
 @click.option(
-    "--output-lslr-file",
-    type=str,
-    required=True,
-    help="name of output file to write"
+    "--output-lslr-file", type=str, required=True, help="name of output file to write"
 )
-@click.option(
-    "--scenario",
-    type=str,
-    required=True,
-    help = "emissions scenario"
-)
+@click.option("--scenario", type=str, required=True, help="emissions scenario")
 @click.option(
     "--baseyear",
     type=int,
     required=True,
-    help="Base year to which projections are centered"
+    help="Base year to which projections are centered",
 )
 def main(
     location_file,
@@ -58,7 +47,7 @@ def main(
     fingerprint_dir,
     output_lslr_file,
     scenario,
-    baseyear
+    baseyear,
 ):
     click.echo("Hello from GRD Fingerprinting!")
 
@@ -70,5 +59,5 @@ def main(
         fingerprint_dir=fingerprint_dir,
         output_lslr_file=output_lslr_file,
         scenario=scenario,
-        baseyear=baseyear
+        baseyear=baseyear,
     )

@@ -5,11 +5,13 @@ import numpy as np
 import xarray as xr
 import yaml
 
+
 def read_map_file(grd_fp_map_file: str) -> dict:
     with open(grd_fp_map_file, "r") as file:
         grd_fp_dict = yaml.safe_load(file)
 
     return grd_fp_dict
+
 
 def ReadLocationFile(location_file):
     # Initialize variables to hold data and site information
@@ -46,6 +48,7 @@ def ReadLocationFile(location_file):
 
     # Return variables
     return (names, ids, lats, lons)
+
 
 def read_gmsl_projections(projection_files):
     # Load every GMSL projection file and stack their 'budget_term'/
@@ -118,5 +121,3 @@ def write_localized_projections(
             }
         },
     )
-
-    return None

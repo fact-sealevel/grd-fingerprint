@@ -1,25 +1,25 @@
-from grd_fingerprinting.io import (
-    read_map_file,
-    ReadLocationFile,
-    write_localized_projections,
-    read_gmsl_projections,
-)
-from scipy import interpolate as interp
-
+import dask.array as da
 import numpy as np
 import xarray as xr
-import dask.array as da
+from scipy import interpolate as interp
+
+from grd_fingerprinting.io import (
+    ReadLocationFile,
+    read_gmsl_projections,
+    read_map_file,
+    write_localized_projections,
+)
 
 
 def run_fingerprinting(
-        location_file,
-        chunksize,
-        projection_files,
-        grd_fingerprint_map_file,
-        fingerprint_dir,
-        output_lslr_file,
-        scenario,
-        baseyear,
+    location_file,
+    chunksize,
+    projection_files,
+    grd_fingerprint_map_file,
+    fingerprint_dir,
+    output_lslr_file,
+    scenario,
+    baseyear,
 ):
 
     # Load the region -> fingerprint-file mapping, and all GMSL projection
@@ -27,9 +27,7 @@ def run_fingerprinting(
     # MultiIndex 'combo' dimension.
     grd_fp_dict = read_map_file(grd_fp_map_file=grd_fingerprint_map_file)
     gmsl_ds = read_gmsl_projections(projection_files)
-    check_single_budget_term(
-        gmsl_ds.indexes["combo"].get_level_values("budget_term")
-    )
+    check_single_budget_term(gmsl_ds.indexes["combo"].get_level_values("budget_term"))
 
     # Read location file
     (_, site_ids, site_lats, site_lons) = ReadLocationFile(location_file=location_file)
@@ -56,7 +54,7 @@ def run_fingerprinting(
                 baseyear=baseyear,
                 budget_term=budget_term,
                 targyears=targyears,
-                output_path=output_lslr_file
+                output_path=output_lslr_file,
             )
 
 
@@ -78,7 +76,9 @@ def find_fingerprint_file(grd_fp_dict, source_region, fingerprint_dir):
     # "FPRINT" prefix for the actual --fingerprint-dir.
     for regions in grd_fp_dict.values():
         if source_region in regions:
-            return regions[source_region]["fingerprint"].replace("FPRINT", fingerprint_dir)
+            return regions[source_region]["fingerprint"].replace(
+                "FPRINT", fingerprint_dir
+            )
 
     return None
 
@@ -140,6 +140,7 @@ def scale_projections_by_fingerprint(
             scaled_dict[budget_term] = local_sl
 
     return scaled_dict, targyears
+
 
 def AssignFP(fp_filename, qlats, qlons):
     ## Open this region's fingerprint file directly
