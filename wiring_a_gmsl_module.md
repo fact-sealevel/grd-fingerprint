@@ -6,8 +6,7 @@ projections.
 
 The split of responsibilities is:
 
-- **Your module** writes global projections only, one netCDF per source region (or one
-  netCDF with several source regions), labelled with a `budget_term` and `source_region`.
+- **Your module** writes global projections only. Projections are NetCDF files that include both `budget_term` and `source_region` coordinate variables. `budget_term` refers to which component of the sea-level budget the projections represent (ie. 'icesheets','glaciers','landwater storage', 'thermal expansion', 'ocean dynamics') and `source_region` refers to the region supplying the sea-level contribution (ie. 'WAIS','EAIS', RGI regions, or other region designations). There may be one source region per NetCDF or multiple. 
 - **grd-fingerprinting** looks up each `source_region` in a fingerprint map, applies the
   matching fingerprint at each location, sums all source regions in the budget term, and
   writes the local projections.
@@ -274,8 +273,7 @@ Write the samples as float64. Both approaches keep the CLI pattern of one
 
 - Use one fixed `budget_term` per module command (ipccar5: `"glaciers"`, `"icesheets"`),
   defined as a constant in your code rather than a CLI option.
-- Define `source_region` keys for each region your module projects. They are
-  determined by which calculation produced the data, so set them in code, not from
+- Define `source_region` keys for each region your module projects. 
   file names or CLI arguments.
 - Keys must be unique across the whole fingerprint map. grd looks them up across every
   section of the map and uses the first match.
@@ -302,7 +300,7 @@ files it references in `data/input/fingerprint/<module>/`:
 
 ### 4. Check it
 
-- Run grd once per budget term and check its log lines list every source region with
+- Run grd and check its log lines list every source region with
   the intended fingerprint.
 - If your module previously did its own localization, compare against that output on
   the same inputs. For ipccar5, glaciers matched exactly and ice sheets matched to
