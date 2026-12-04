@@ -91,7 +91,7 @@ def write_localized_projections(
         "budget_term": budget_term,
     }
 
-    (nsamps, nyears, nregions) = rsl.shape
+    (nsamps, _nyears, _nregions) = rsl.shape
     rsl_out = xr.Dataset(
         {
             "sea_level_change": (
