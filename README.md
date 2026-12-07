@@ -1,4 +1,4 @@
-# grd-fingerprinting
+# grd-fingerprint
 
 This is a prototype of a stand-alone gravitational, rotational and deformational (GRD) effects fingerprinting module to be used in the FACTS2 framework. 
 
@@ -8,13 +8,13 @@ This is a prototype of a stand-alone gravitational, rotational and deformational
 > 🚧🚧 This is an early prototype, it will likely undergo significant changes in the near future. 🚧🚧
 
 > [!NOTE]
-> Currently, the only module with a working prototype for providing GMSL inputs to grd-fingerprinting is [ipccar5](https://github.com/fact-sealevel/ipccar5/tree/wire_in_grd) (`wire_in_grd` branch). Prototypes for additional modules will be released soon.
+> Currently, the only module with a working prototype for providing GMSL inputs to grd-fingerprint is [ipccar5](https://github.com/fact-sealevel/ipccar5/tree/wire_in_grd) (`wire_in_grd` branch). Prototypes for additional modules will be released soon.
 >
-> To connect your own GMSL module, see [Wiring a GMSL module to grd-fingerprinting](wiring_a_gmsl_module.md), which walks through running ipccar5 and grd-fingerprinting locally and what your module's outputs need to look like.
+> To connect your own GMSL module, see [Wiring a GMSL module to grd-fingerprint](wiring_a_gmsl_module.md), which walks through running ipccar5 and grd-fingerprint locally and what your module's outputs need to look like.
 
 ## What it does
 
-grd-fingerprinting turns global mean sea-level (GMSL) projections into local sea-level projections at a list of locations. In each run it:
+grd-fingerprint turns global mean sea-level (GMSL) projections into local sea-level projections at a list of locations. In each run it:
 
 1. reads the GMSL projection files you pass with `--projection-files`;
 2. looks up each file's `source_region` in a fingerprint map yaml (`--grd-fingerprint-map-file`) to find the fingerprint netcdf for that region (resolved against `--fingerprint-dir`);
@@ -33,11 +33,11 @@ Because a run adds together every source region it is given, the projection file
 | Local GIS | `gis_gslr.nc` |
 | Local glaciers (all 18 RGI regions) | `glaciers_regions_gslr.nc` |
 
-To get several of these (e.g. WAIS and EAIS separately), run grd-fingerprinting once for each, with a different `--output-lslr-file`. 
+To get several of these (e.g. WAIS and EAIS separately), run grd-fingerprint once for each, with a different `--output-lslr-file`. 
 
 Two rules apply to every run:
 
-- **One budget term per run.** All projection files in a run must have the same `budget_term` (e.g. all `icesheets`, or all `glaciers`). grd-fingerprinting stops with an error if they don't. Run it separately for each budget term.
+- **One budget term per run.** All projection files in a run must have the same `budget_term` (e.g. all `icesheets`, or all `glaciers`). grd-fingerprint stops with an error if they don't. Run it separately for each budget term.
 - **Don't pass a total together with its parts.** For example, ipccar5's `ais_gslr.nc` is WAIS + EAIS, so passing it with `wais_gslr.nc` and `eais_gslr.nc` would count Antarctica twice. The ipccar5 fingerprint map has no `ais` entry, so passing `ais_gslr.nc` raises an error.
 
 ## Running it
@@ -60,7 +60,7 @@ For ipccar5, the map is `data/input/mappings/ipccar5_fingerprintmap.yml` and the
 Generate GMSL projections with ipccar5 (see the [ipccar5 `wire_in_grd` branch](https://github.com/fact-sealevel/ipccar5/tree/wire_in_grd)), then localize them. This run passes the WAIS and EAIS projections, so the output is local AIS:
 
 ```shell
-uv run grd-fingerprinting \
+uv run grd-fingerprint \
   --projection-files ../ipccar5/data/output/wais_gslr.nc \
   --projection-files ../ipccar5/data/output/eais_gslr.nc \
   --grd-fingerprint-map-file ./data/input/mappings/ipccar5_fingerprintmap.yml \
@@ -88,10 +88,10 @@ uv run ipccar5 glaciers \
   --global-regions-output-file data/output/glaciers_regions_gslr.nc
 ```
 
-Then, from `grd-fingerprinting/`, pass the regions file to write `glaciers_lslr.nc`:
+Then, from `grd-fingerprint/`, pass the regions file to write `glaciers_lslr.nc`:
 
 ```shell
-uv run grd-fingerprinting \
+uv run grd-fingerprint \
   --projection-files ../ipccar5/data/output/glaciers_regions_gslr.nc \
   --grd-fingerprint-map-file ./data/input/mappings/ipccar5_fingerprintmap.yml \
   --fingerprint-dir ./data/input/fingerprint/ipccar5 \
@@ -104,7 +104,7 @@ uv run grd-fingerprinting \
 
 Only pass `glaciers_regions_gslr.nc`, not `glaciers_gslr.nc`. The latter is the global glacier total (`source_region = "global"`), which has no entry in the fingerprint map.
 
-grd-fingerprinting prints the fingerprint it selected for each source region, e.g. `wais: icesheets -> ./data/input/fingerprint/ipccar5/fprint_wais.nc`, which is a quick way to check the right fingerprints were used.
+grd-fingerprint prints the fingerprint it selected for each source region, e.g. `wais: icesheets -> ./data/input/fingerprint/ipccar5/fprint_wais.nc`, which is a quick way to check the right fingerprints were used.
 
 The output file holds `sea_level_change` (mm) with dimensions `(samples, years, locations)`, plus each location's `lat` and `lon`, and records the run's `budget_term`, `scenario` and `baseyear` as attributes.
 

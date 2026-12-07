@@ -1,6 +1,6 @@
 import click
 
-from grd_fingerprinting.service import run_fingerprinting
+from grd_fingerprint.service import run_fingerprinting
 
 
 @click.command()
