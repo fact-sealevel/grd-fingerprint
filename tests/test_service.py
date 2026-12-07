@@ -1,6 +1,6 @@
 import pytest
 
-from grd_fingerprinting.service import check_single_budget_term
+from grd_fingerprint.service import check_single_budget_term
 
 
 def test_check_single_budget_term_passes_for_one_term():

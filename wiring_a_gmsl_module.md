@@ -1,13 +1,13 @@
-# Wiring a GMSL module to grd-fingerprinting
+# Wiring a GMSL module to grd-fingerprint
 
 This guide is for developers of a FACTS2 module that produces global mean sea-level
-(GMSL) projections and want `grd-fingerprinting` to turn them into local sea-level
+(GMSL) projections and want `grd-fingerprint` to turn them into local sea-level
 projections.
 
 The split of responsibilities is:
 
 - **Your module** writes global projections only. Projections are NetCDF files that include both `budget_term` and `source_region` coordinate variables. `budget_term` refers to which component of the sea-level budget the projections represent (ie. 'icesheets','glaciers','landwater storage', 'thermal expansion', 'ocean dynamics') and `source_region` refers to the region supplying the sea-level contribution (ie. 'WAIS','EAIS', RGI regions, or other region designations). There may be one source region per NetCDF or multiple. 
-- **grd-fingerprinting** looks up each `source_region` in a fingerprint map, applies the
+- **grd-fingerprint** looks up each `source_region` in a fingerprint map, applies the
   matching fingerprint at each location, sums all source regions in the budget term, and
   writes the local projections.
 
@@ -16,7 +16,7 @@ The reference implementation is **ipccar5** on its
 currently the only module wired this way. Part 1 runs it end to end on your machine;
 Part 2 describes what your module needs to do the same.
 
-## What grd-fingerprinting expects
+## What grd-fingerprint expects
 
 Each projection file passed with `--projection-files` must have:
 
@@ -45,7 +45,7 @@ And for each run:
 ```shell
 mkdir facts_example_gmsl_with_fingerprinting && cd facts_example_gmsl_with_fingerprinting
 git clone -b wire_in_grd https://github.com/fact-sealevel/ipccar5.git
-git clone -b prototype https://github.com/fact-sealevel/grd-fingerprinting.git
+git clone -b prototype https://github.com/fact-sealevel/grd-fingerprint.git
 ```
 
 ### 2. Get the input data
@@ -102,11 +102,11 @@ fair-temperature 0.2.1 stores `surface_temperature` in a group named after the s
 with dimensions `(years, samples)`. ipccar5 reads that layout as well as a flat file with
 `surface_temperature(year, sample)` at the root.
 
-**grd-fingerprinting** needs the fingerprints used by ipccar5, the ipccar5 fingerprint
+**grd-fingerprint** needs the fingerprints used by ipccar5, the ipccar5 fingerprint
 map, and a location file:
 
 ```shell
-cd grd-fingerprinting
+cd grd-fingerprint
 mkdir -p data/input/fingerprint/ipccar5 data/input/mappings data/output
 curl -sL https://zenodo.org/record/7478192/files/grd_fingerprints_data.tgz \
   | tar -zx -C ./data/input/fingerprint/ipccar5 --strip-components=1 FPRINT
@@ -115,10 +115,10 @@ cd ..
 ```
 
 Then write the ipccar5 fingerprint map to
-`grd-fingerprinting/data/input/mappings/ipccar5_fingerprintmap.yml`:
+`grd-fingerprint/data/input/mappings/ipccar5_fingerprintmap.yml`:
 
 ```shell
-cat > grd-fingerprinting/data/input/mappings/ipccar5_fingerprintmap.yml <<'EOF'
+cat > grd-fingerprint/data/input/mappings/ipccar5_fingerprintmap.yml <<'EOF'
 # GRD Fingerprint Map: ipccar5
 #
 # Maps each source_region written by the ipccar5 module to its fingerprint in
@@ -209,15 +209,15 @@ cd ..
 `glaciers_regions_gslr.nc` holds the same projection split into 18 RGI regions
 (`source_region = rgi01 … rgi18`). Only the regions file is passed to grd.
 
-### 4. Localize with grd-fingerprinting
+### 4. Localize with grd-fingerprint
 
-From `grd-fingerprinting/`, once per budget term:
+From `grd-fingerprint/`, once per budget term:
 
 ```shell
-cd grd-fingerprinting
+cd grd-fingerprint
 
 # Glaciers: the 18 RGI regions
-uv run grd-fingerprinting \
+uv run grd-fingerprint \
   --projection-files ../ipccar5/data/output/glaciers_regions_gslr.nc \
   --grd-fingerprint-map-file ./data/input/mappings/ipccar5_fingerprintmap.yml \
   --fingerprint-dir ./data/input/fingerprint/ipccar5 \
@@ -226,7 +226,7 @@ uv run grd-fingerprinting \
   --output-lslr-file ./data/output/glaciers_lslr.nc
 
 # Ice sheets: GIS, WAIS and EAIS (not AIS, which is WAIS + EAIS)
-uv run grd-fingerprinting \
+uv run grd-fingerprint \
   --projection-files ../ipccar5/data/output/gis_gslr.nc \
   --projection-files ../ipccar5/data/output/wais_gslr.nc \
   --projection-files ../ipccar5/data/output/eais_gslr.nc \
