@@ -3,7 +3,7 @@ import numpy as np
 import xarray as xr
 from scipy import interpolate as interp
 
-from grd_fingerprinting.io import (
+from grd_fingerprint.io import (
     ReadLocationFile,
     read_gmsl_projections,
     read_map_file,
@@ -65,7 +65,7 @@ def check_single_budget_term(budget_terms):
     if len(found) > 1:
         raise ValueError(
             f"Projection files contain multiple budget terms {found}. "
-            "grd-fingerprinting must be run once per budget term."
+            "grd-fingerprint must be run once per budget term."
         )
 
 

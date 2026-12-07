@@ -442,7 +442,7 @@ wheels = [
 ]
 
 [[package]]
-name = "grd-fingerprinting"
+name = "grd-fingerprint"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
